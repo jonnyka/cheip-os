@@ -185,14 +185,24 @@ jobs:
           LOOP=$(sudo losetup -Pf --show -r "out/$DEV.img"); lsblk -f "$LOOP"
           mkdir -p b r; sudo mount -o ro,noload "${LOOP}p1" b || sudo mount -o ro "${LOOP}p1" b
           sudo mount -o ro,noload "${LOOP}p2" r
-          sudo find b -type f | xargs sudo ls -l; sudo cat b/extlinux/extlinux.conf
+          sudo ls -l b; sudo cat b/extlinux/extlinux.conf
           sudo find b -name 'sdm450-samsung-gta2xllte.dtb' | grep .
           ls -l r/usr/lib/firmware/qcom/msm8953/samsung/gta2xllte r/var/lib/cheip/shell.env r/etc/ssh/sshd_config.d
           grep -h Include r/etc/ssh/sshd_config
-          test -s r/home/cheip/.ssh/authorized_keys
+          sudo ls -la r/home/cheip/.ssh
+          sudo test -s r/home/cheip/.ssh/authorized_keys
           ls r/etc/runlevels/*/
-          I=$(sudo find b -name 'initramfs*' | head -n 1)
-          sudo cat "$I" | (zstd -dc 2>/dev/null || true) | cpio -t 2>/dev/null | grep -E 'msm.ko|hx8279' || sudo cat "$I" | (gzip -dc 2>/dev/null || true) | cpio -t 2>/dev/null | grep -E 'msm.ko|hx8279'
+          sudo cat b/initramfs > initramfs && file initramfs
+          case "$(file -b initramfs)" in
+            Zstandard*) zstd -dc initramfs > i.cpio ;;
+            gzip*) gzip -dc initramfs > i.cpio ;;
+            LZ4*) lz4 -dc initramfs > i.cpio ;;
+            *) cp initramfs i.cpio ;;
+          esac
+          cpio -it < i.cpio > i.txt; wc -l i.txt
+          grep -E '/msm\.ko' i.txt
+          grep hx8279 i.txt
+          sudo umount b r; sudo losetup -d "$LOOP"
       - name: Compress
         run: |
           cd out && xz -T0 -6 "$DEV.img" && sha256sum "$DEV.img.xz" | tee "$DEV.img.xz.sha256"; ls -l
