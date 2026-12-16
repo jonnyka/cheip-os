@@ -13,6 +13,6 @@ yes "" | pmbootstrap init || true
 pmbootstrap config user cheip
 pmbootstrap config hostname cheip-os
 # Cheip OS runs on OpenRC
-pmbootstrap config systemd never
+pmbootstrap config service_manager openrc
 echo "WORK=$(pmbootstrap config work)" >> "$GITHUB_ENV"
 echo "APORTS=$(pmbootstrap config aports)" >> "$GITHUB_ENV"
