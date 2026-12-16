@@ -70,8 +70,20 @@ jobs:
         run: sh devices/$DEV/build/ci-pmbootstrap.sh
       - name: Kernel
         if: steps.built.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           sh "devices/$DEV/build/prepare-aports.sh" "$APORTS" "$PWD"
+          # GitHub limits anonymous source downloads from the runners. The
+          # file is checked against the checksum in pmaports
+          UP="$APORTS/device/community/linux-postmarketos-qcom-msm8953/APKBUILD"
+          KVER=$(sed -n 's/^pkgver=//p' "$UP")
+          SUM=$(sed -n 's/^\([0-9a-f]\{128\}\)  linux-postmarketos-qcom-msm8953-v.*tar\.gz$/\1/p' "$UP")
+          curl -fsSL --retry 10 --retry-delay 30 --retry-all-errors -H "Authorization: Bearer $GH_TOKEN" \
+            -o kernel.tar.gz "https://codeload.github.com/msm8953-mainline/linux/tar.gz/refs/tags/v$KVER-r0"
+          echo "$SUM  kernel.tar.gz" | sha512sum -c
+          sudo mkdir -p "$WORK/cache_distfiles"
+          sudo install -m 644 kernel.tar.gz "$WORK/cache_distfiles/linux-samsung-gta2xllte-v$KVER-r0.tar.gz"
           pmbootstrap checksum linux-samsung-gta2xllte || { tail -n 80 "$WORK/log.txt"; exit 1; }
           pmbootstrap -y build --arch aarch64 linux-samsung-gta2xllte || { tail -n 200 "$WORK/log.txt"; exit 1; }
           mkdir kernel-apk
@@ -145,7 +157,7 @@ jobs:
           pmbootstrap config device "$DEV" || { tail -n 40 "$WORK/log.txt"; exit 1; }
           pmbootstrap config ui cheip
           P="device-$DEV cheip-shell postmarketos-ui-cheip cheip-device-$DEV port-ssh-keys-only"
-          pmbootstrap checksum linux-$DEV $P || { tail -n 60 "$WORK/log.txt"; exit 1; }
+          pmbootstrap checksum $P || { tail -n 60 "$WORK/log.txt"; exit 1; }
           # the kernel comes from its own job
           pmbootstrap -y build --arch aarch64 port-ssh-keys-only || { tail -n 60 "$WORK/log.txt"; exit 1; }
           REPO=$(dirname "$(find "$WORK/packages" -name 'port-ssh-keys-only-*.apk' | head -n 1)")
