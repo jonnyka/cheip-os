@@ -161,9 +161,11 @@ jobs:
           # the kernel comes from its own job
           pmbootstrap -y build --arch aarch64 port-ssh-keys-only || { tail -n 60 "$WORK/log.txt"; exit 1; }
           REPO=$(dirname "$(find "$WORK/packages" -name 'port-ssh-keys-only-*.apk' | head -n 1)")
+          KEY=$(sudo sh -c "ls $WORK/config_abuild/*.rsa" | head -n 1)
+          sudo python3 "devices/$DEV/ci/resign-apk.py" kernel-apk/linux-$DEV-*.apk "$KEY" "$(basename "$KEY").pub"
           sudo cp kernel-apk/*.apk "$REPO/"
           sudo chown 12345:12345 "$REPO"/*.apk
-          pmbootstrap index
+          pmbootstrap index || { tail -n 60 "$WORK/log.txt"; exit 1; }
           pmbootstrap -y build --arch aarch64 $P || { sleep 60; pmbootstrap -y build --arch aarch64 $P; } || { tail -n 120 "$WORK/log.txt"; exit 1; }
       - name: Image
         run: |
