@@ -1,0 +1,18 @@
+{
+  "name": "Samsung Galaxy Tab A 10.5 LTE (SM-T595)",
+  "codename": "samsung-gta2xllte",
+  "arch": "aarch64",
+  "pmos_device": "samsung-gta2xllte",
+  "status": "port",
+  "maintainer": "jonnyka",
+  "works": [],
+  "missing": [
+    "modem",
+    "camera",
+    "charging",
+    "battery",
+    "audio-speaker"
+  ],
+  "install": "fastboot",
+  "notes": "Snapdragon 450 (SDM450), 3 GB RAM, Adreno 506, 1200x1920 Himax HX8279 panel, ST FTS1BA90A touch. Starts through lk2nd. Not started on the tablet yet, so nothing is listed as working."
+}

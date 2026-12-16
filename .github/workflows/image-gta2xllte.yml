@@ -1,0 +1,194 @@
+# Cheip OS image for the Samsung Galaxy Tab A 10.5 LTE (SM-T595).
+# The result is a build artifact. Nothing is published as a release.
+name: Image gta2xllte
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [gta2xllte]
+    paths:
+      - .github/workflows/image-gta2xllte.yml
+      - devices/samsung-gta2xllte/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-gta2xllte
+  cancel-in-progress: true
+
+env:
+  DEV: samsung-gta2xllte
+  # the first password of every Cheip OS image. SSH takes keys only
+  PMOS_PASSWORD: "147147"
+
+jobs:
+  shell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CHEIP_ARCH: aarch64
+      CHEIP_FEATURES: device
+    steps:
+      - uses: actions/checkout@v4
+      - id: built
+        uses: actions/cache@v4
+        with:
+          path: cheip-shell-aarch64
+          key: shell-aarch64-${{ hashFiles('RELEASE', 'shell/**', 'scripts/cross-*.sh') }}
+      - name: Version
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          VER="$(tr -d ' \n' < RELEASE)"
+          sed -i "0,/^version = .*/s//version = \"$VER\"/" shell/Cargo.toml
+      - name: Alpine edge aarch64 sysroot
+        if: steps.built.outputs.cache-hit != 'true'
+        run: sh scripts/cross-sysroot.sh "$PWD/sysroot"
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          targets: aarch64-unknown-linux-musl
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        run: sh scripts/cross-shell.sh sysroot cheip-shell-aarch64 strip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell-aarch64
+          path: cheip-shell-aarch64
+          retention-days: 3
+
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Device folder
+        run: python3 tools/device_check.py "devices/$DEV"
+      - id: built
+        uses: actions/cache@v4
+        with:
+          path: kernel-apk
+          key: kernel-${{ hashFiles('devices/samsung-gta2xllte/kernel/**', 'devices/samsung-gta2xllte/build/**') }}
+      - name: pmbootstrap
+        if: steps.built.outputs.cache-hit != 'true'
+        run: sh devices/$DEV/build/ci-pmbootstrap.sh
+      - name: Kernel
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          sh "devices/$DEV/build/prepare-aports.sh" "$APORTS" "$PWD"
+          pmbootstrap checksum linux-samsung-gta2xllte
+          pmbootstrap -y build --arch aarch64 linux-samsung-gta2xllte || { tail -n 200 "$WORK/log.txt"; exit 1; }
+          mkdir kernel-apk
+          find "$WORK/packages" -name 'linux-samsung-gta2xllte-*.apk' -exec cp {} kernel-apk/ \;
+      - name: Check the package
+        run: |
+          ls -l kernel-apk
+          tar -tzf kernel-apk/linux-samsung-gta2xllte-*.apk > files.txt 2>/dev/null
+          for f in sdm450-samsung-gta2xllte.dtb fts1ba90a.ko panel-samsung-gta2xl-hx8279-tv101wum.ko; do
+            grep "$f" files.txt || { echo "::error::$f is not in the kernel package"; exit 1; }
+          done
+          tar -xzOf kernel-apk/linux-samsung-gta2xllte-*.apk --wildcards '*/modules.builtin' 2>/dev/null | grep isl98608
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-apk
+          path: kernel-apk
+          retention-days: 14
+
+  image:
+    needs: [shell, kernel]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: shell-aarch64
+          path: prebuilt/
+      - uses: actions/download-artifact@v4
+        with:
+          name: kernel-apk
+          path: kernel-apk/
+      - name: Version and the shell in the source
+        run: |
+          VER="$(tr -d ' \n' < RELEASE)"
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          sed -i "0,/^version = .*/s//version = \"$VER\"/" shell/Cargo.toml
+          sed -i "s/^pkgver=.*/pkgver=$VER/" packaging/cheip-shell/APKBUILD packaging/postmarketos-ui-cheip/APKBUILD
+          chmod 755 prebuilt/cheip-shell-aarch64 && git add -f prebuilt/cheip-shell-aarch64
+          git -c user.name=ci -c user.email=ci@localhost commit -qam "release $VER"
+      - name: pmbootstrap
+        run: sh devices/$DEV/build/ci-pmbootstrap.sh
+      - name: Packages
+        run: |
+          mkdir -p "$APORTS/cheip"
+          cp -r packaging/cheip-shell packaging/postmarketos-ui-cheip "$APORTS/cheip/"
+          cp -r "devices/$DEV/pkg" "$APORTS/cheip/cheip-device-$DEV"
+          cp -r "devices/$DEV/device-$DEV" "$APORTS/device/testing/"
+          sh "devices/$DEV/build/prepare-aports.sh" "$APORTS" "$PWD"
+          git archive --format=tar.gz --prefix="cheip-os-$VER/" -o "$APORTS/cheip/cheip-shell/cheip-os-$VER.tar.gz" HEAD
+          # the official update key, so updates of the shared packages work
+          cp keys/cheip-os.rsa.pub "$APORTS/cheip/postmarketos-ui-cheip/"
+          # SSH without passwords: the first password is public
+          mkdir -p "$APORTS/cheip/port-ssh-keys-only"
+          printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' > "$APORTS/cheip/port-ssh-keys-only/10-keys-only.conf"
+          cat > "$APORTS/cheip/port-ssh-keys-only/APKBUILD" <<'PKG'
+          pkgname=port-ssh-keys-only
+          pkgver=1
+          pkgrel=0
+          pkgdesc="SSH logins with a key only"
+          url="https://postmarketos.org"
+          arch="noarch"
+          license="MIT"
+          source="10-keys-only.conf"
+          options="!check"
+          package() {
+          	install -Dm644 "$srcdir"/10-keys-only.conf "$pkgdir"/etc/ssh/sshd_config.d/10-keys-only.conf
+          }
+          sha512sums="SKIP"
+          PKG
+          pmbootstrap config device "$DEV" || { tail -n 40 "$WORK/log.txt"; exit 1; }
+          pmbootstrap config ui cheip
+          P="device-$DEV cheip-shell postmarketos-ui-cheip cheip-device-$DEV port-ssh-keys-only"
+          pmbootstrap checksum linux-$DEV $P || { tail -n 60 "$WORK/log.txt"; exit 1; }
+          # the kernel comes from its own job
+          pmbootstrap -y build --arch aarch64 port-ssh-keys-only || { tail -n 60 "$WORK/log.txt"; exit 1; }
+          REPO=$(dirname "$(find "$WORK/packages" -name 'port-ssh-keys-only-*.apk' | head -n 1)")
+          sudo cp kernel-apk/*.apk "$REPO/"
+          sudo chown 12345:12345 "$REPO"/*.apk
+          pmbootstrap index
+          pmbootstrap -y build --arch aarch64 $P || { sleep 60; pmbootstrap -y build --arch aarch64 $P; } || { tail -n 120 "$WORK/log.txt"; exit 1; }
+      - name: Image
+        run: |
+          mkdir -p ~/.ssh out
+          curl -fsS "https://github.com/$GITHUB_REPOSITORY_OWNER.keys" > ~/.ssh/owner.pub
+          test -s ~/.ssh/owner.pub
+          pmbootstrap config ssh_keys True
+          pmbootstrap config ssh_key_glob "$HOME/.ssh/owner.pub"
+          pmbootstrap -y install --password "$PMOS_PASSWORD" --add "cheip-device-$DEV,port-ssh-keys-only" || { tail -n 150 "$WORK/log.txt"; exit 1; }
+          EXP=$(mktemp -d)
+          pmbootstrap export "$EXP"; ls -lL "$EXP"
+          cp -L "$EXP/$DEV.img" "out/$DEV.img"
+      - name: Check the image
+        run: |
+          set -x
+          sfdisk -l "out/$DEV.img"
+          LOOP=$(sudo losetup -Pf --show -r "out/$DEV.img"); lsblk -f "$LOOP"
+          mkdir -p b r; sudo mount -o ro,noload "${LOOP}p1" b || sudo mount -o ro "${LOOP}p1" b
+          sudo mount -o ro,noload "${LOOP}p2" r
+          sudo find b -type f | xargs sudo ls -l; sudo cat b/extlinux/extlinux.conf
+          sudo find b -name 'sdm450-samsung-gta2xllte.dtb' | grep .
+          ls -l r/usr/lib/firmware/qcom/msm8953/samsung/gta2xllte r/var/lib/cheip/shell.env r/etc/ssh/sshd_config.d
+          grep -h Include r/etc/ssh/sshd_config
+          test -s r/home/cheip/.ssh/authorized_keys
+          ls r/etc/runlevels/*/
+          I=$(sudo find b -name 'initramfs*' | head -n 1)
+          sudo cat "$I" | (zstd -dc 2>/dev/null || true) | cpio -t 2>/dev/null | grep -E 'msm.ko|hx8279' || sudo cat "$I" | (gzip -dc 2>/dev/null || true) | cpio -t 2>/dev/null | grep -E 'msm.ko|hx8279'
+      - name: Compress
+        run: |
+          cd out && xz -T0 -6 "$DEV.img" && sha256sum "$DEV.img.xz" | tee "$DEV.img.xz.sha256"; ls -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-samsung-gta2xllte
+          path: out/
+          compression-level: 0
+          retention-days: 30

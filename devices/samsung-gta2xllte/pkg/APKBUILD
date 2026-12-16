@@ -1,0 +1,17 @@
+# Maintainer: jonnyka <jonnyka@users.noreply.github.com>
+pkgname=cheip-device-samsung-gta2xllte
+pkgver=0.1.0
+pkgrel=0
+pkgdesc="Cheip OS on the Galaxy Tab A 10.5 LTE: interface scale"
+url="https://github.com/cheipstudio-cmyk/cheip-os"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="cheip-shell postmarketos-ui-cheip"
+source="shell.env"
+options="!check"
+
+package() {
+	install -Dm644 "$srcdir"/shell.env "$pkgdir"/var/lib/cheip/shell.env
+}
+
+sha512sums="SKIP"

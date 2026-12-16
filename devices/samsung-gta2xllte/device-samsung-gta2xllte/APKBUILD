@@ -1,0 +1,43 @@
+# Reference: <https://postmarketos.org/devicepkg>
+maintainer="jonnyka <jonnyka@users.noreply.github.com>"
+pkgname=device-samsung-gta2xllte
+pkgdesc="Samsung Galaxy Tab A 10.5 LTE (SM-T595)"
+pkgver=1
+pkgrel=0
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+depends="
+	firmware-qcom-adreno-a530
+	linux-samsung-gta2xllte
+	mesa-dri-gallium
+	msm-firmware-loader
+	postmarketos-base
+	soc-qcom-msm8953
+"
+makedepends="devicepkg-dev"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	modules-initfs
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+
+	# Wi-Fi calibration: msm-firmware-loader mounts vendor but does not look
+	# into firmware/wlan
+	local nv=/run/msm-firmware-loader/mnt/vendor/firmware/wlan/prima/WCNSS_qcom_wlan_nv.bin
+	local dir
+	for dir in qcom/msm8953/samsung/gta2xllte wlan/prima; do
+		mkdir -p "$pkgdir"/usr/lib/firmware/$dir
+		ln -s $nv "$pkgdir"/usr/lib/firmware/$dir/WCNSS_qcom_wlan_nv.bin
+	done
+}
+
+sha512sums=""
