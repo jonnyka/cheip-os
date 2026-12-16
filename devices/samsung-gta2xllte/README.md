@@ -3,7 +3,7 @@
 SM-T595, Snapdragon 450 (SDM450, msm8953 family), Adreno 506, 3 GB RAM,
 1200x1920 screen, 64-bit (`aarch64`).
 
-Status: **port**. The image builds. It has not started on the tablet yet.
+Status: **port**. The image builds. It has not been started on the tablet yet.
 
 ## Files
 
@@ -14,7 +14,7 @@ Status: **port**. The image builds. It has not started on the tablet yet.
 | `build/prepare-aports.sh` | Makes `linux-samsung-gta2xllte` from the pmaports msm8953 kernel package |
 | `build.sh` | Builds the kernel and device packages |
 | `device-samsung-gta2xllte/` | postmarketOS device package |
-| `pkg/` | `cheip-device-samsung-gta2xllte`, the interface scale |
+| `pkg/` | `cheip-device-samsung-gta2xllte`, the interface scale and the start-up services |
 
 ## Start-up
 

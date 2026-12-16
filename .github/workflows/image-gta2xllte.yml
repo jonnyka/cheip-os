@@ -192,6 +192,9 @@ jobs:
           sudo ls -la r/home/cheip/.ssh
           sudo test -s r/home/cheip/.ssh/authorized_keys
           ls r/etc/runlevels/*/
+          for s in cheip-shell cheip-usb networkmanager bluetooth sshd; do
+            test -L "r/etc/runlevels/default/$s" && test -e "r/etc/init.d/$s" || { echo "::error::service $s is not enabled"; exit 1; }
+          done
           sudo cat b/initramfs > initramfs && file initramfs
           case "$(file -b initramfs)" in
             Zstandard*) zstd -dc initramfs > i.cpio ;;
