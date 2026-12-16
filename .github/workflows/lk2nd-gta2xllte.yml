@@ -1,0 +1,44 @@
+# Cheip bootloader for the Samsung Galaxy Tab A 10.5 LTE (SM-T595, msm8953)
+name: lk2nd gta2xllte
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [gta2xllte]
+    paths:
+      - .github/workflows/lk2nd-gta2xllte.yml
+      - lk/cheip-sd.patch
+
+permissions:
+  contents: read
+
+env:
+  LK2ND_COMMIT: e9c8b21735c13dd7ace808b1e35451638f0a0c6d  # lk2nd 23.1
+
+jobs:
+  lk2nd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q gcc-arm-none-eabi device-tree-compiler libfdt-dev
+      - name: Build
+        run: |
+          git init -q lk2nd && cd lk2nd
+          git fetch -q --depth 1 https://github.com/msm8916-mainline/lk2nd "$LK2ND_COMMIT"
+          git checkout -q FETCH_HEAD
+          git apply ../lk/cheip-sd.patch
+          make TOOLCHAIN_PREFIX=arm-none-eabi- lk2nd-msm8953 LK2ND_VERSION=23.1-cheip LK2ND_RAMOOPS_DEFAULT="1" -j"$(nproc)"
+      - name: Check
+        run: |
+          mkdir out && cp lk2nd/build-lk2nd-msm8953/lk2nd.img out/lk2nd-msm8953-cheip.img
+          grep -q 'samsung,gta2xllte' out/lk2nd-msm8953-cheip.img
+          # lk2nd keeps the first 512 KiB of the boot partition for itself
+          test "$(stat -c %s out/lk2nd-msm8953-cheip.img)" -le 524288
+          cd out && sha256sum *.img | tee sha256sums.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lk2nd-gta2xllte
+          path: out/
+          if-no-files-found: error
