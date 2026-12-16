@@ -13,10 +13,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: image-gta2xllte
-  cancel-in-progress: true
-
 env:
   DEV: samsung-gta2xllte
   # the first password of every Cheip OS image. SSH takes keys only
@@ -76,7 +72,7 @@ jobs:
         if: steps.built.outputs.cache-hit != 'true'
         run: |
           sh "devices/$DEV/build/prepare-aports.sh" "$APORTS" "$PWD"
-          pmbootstrap checksum linux-samsung-gta2xllte
+          pmbootstrap checksum linux-samsung-gta2xllte || { tail -n 80 "$WORK/log.txt"; exit 1; }
           pmbootstrap -y build --arch aarch64 linux-samsung-gta2xllte || { tail -n 200 "$WORK/log.txt"; exit 1; }
           mkdir kernel-apk
           find "$WORK/packages" -name 'linux-samsung-gta2xllte-*.apk' -exec cp {} kernel-apk/ \;

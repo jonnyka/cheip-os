@@ -12,5 +12,7 @@ sudo modprobe loop || true
 yes "" | pmbootstrap init || true
 pmbootstrap config user cheip
 pmbootstrap config hostname cheip-os
+# Cheip OS runs on OpenRC
+pmbootstrap config systemd never
 echo "WORK=$(pmbootstrap config work)" >> "$GITHUB_ENV"
 echo "APORTS=$(pmbootstrap config aports)" >> "$GITHUB_ENV"
