@@ -1,0 +1,30 @@
+arm64: dts: qcom: sdm450-samsung-gta2xllte: add the fuel gauge
+
+Pins and address from the Samsung kernel source (i2c@14, s2mu004-fuelgauge@3B).
+
+--- a/arch/arm64/boot/dts/qcom/sdm450-samsung-gta2xllte.dts	2026-12-17 07:11:28
++++ b/arch/arm64/boot/dts/qcom/sdm450-samsung-gta2xllte.dts	2026-12-17 07:11:28
+@@ -127,6 +127,23 @@
+ 		regulator-boot-on;
+ 	};
+ 
++	/* Fuel gauge of the S2MU004, same registers as the S2MU005 one */
++	i2c-fuelgauge {
++		compatible = "i2c-gpio";
++		sda-gpios = <&tlmm 39 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
++		scl-gpios = <&tlmm 38 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
++		i2c-gpio,delay-us = <2>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		fuel-gauge@3b {
++			compatible = "samsung,s2mu005-fuel-gauge";
++			reg = <0x3b>;
++			interrupt-parent = <&tlmm>;
++			interrupts = <62 IRQ_TYPE_EDGE_FALLING>;
++		};
++	};
++
+ 	i2c_s2mu004: i2c-s2mu004 {
+ 		compatible = "i2c-gpio";
+ 		sda-gpios = <&tlmm 21 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;

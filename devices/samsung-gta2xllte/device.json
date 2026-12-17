@@ -5,7 +5,7 @@
   "pmos_device": "samsung-gta2xllte",
   "status": "port",
   "maintainer": "jonnyka",
-  "works": [],
+  "works": ["display", "touch", "wifi", "gpu", "usb"],
   "missing": [
     "modem",
     "camera",
@@ -14,5 +14,5 @@
     "audio-speaker"
   ],
   "install": "fastboot",
-  "notes": "Snapdragon 450 (SDM450), 3 GB RAM, Adreno 506, 1200x1920 Himax HX8279 panel, ST FTS1BA90A touch. Starts through lk2nd. Not started on the tablet yet, so nothing is listed as working."
+  "notes": "Snapdragon 450 (SDM450), 3 GB RAM, Adreno 506, 1200x1920 Himax HX8279 panel, ST FTS1BA90A touch. Starts through lk2nd. First started on 16 December 2026. The charger chip runs on its own settings, without a Linux driver. Bluetooth and the headset jack are detected but not tested."
 }

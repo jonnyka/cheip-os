@@ -92,7 +92,7 @@ jobs:
         run: |
           ls -l kernel-apk
           tar -tzf kernel-apk/linux-samsung-gta2xllte-*.apk > files.txt 2>/dev/null
-          for f in sdm450-samsung-gta2xllte.dtb fts1ba90a.ko panel-samsung-gta2xl-hx8279-tv101wum.ko; do
+          for f in sdm450-samsung-gta2xllte.dtb fts1ba90a.ko s2mu005-battery.ko panel-samsung-gta2xl-hx8279-tv101wum.ko; do
             grep "$f" files.txt || { echo "::error::$f is not in the kernel package"; exit 1; }
           done
           tar -xzOf kernel-apk/linux-samsung-gta2xllte-*.apk --wildcards '*/modules.builtin' 2>/dev/null | grep isl98608

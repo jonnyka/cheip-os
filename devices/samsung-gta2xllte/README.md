@@ -3,7 +3,7 @@
 SM-T595, Snapdragon 450 (SDM450, msm8953 family), Adreno 506, 3 GB RAM,
 1200x1920 screen, 64-bit (`aarch64`).
 
-Status: **port**. The image builds. It has not been started on the tablet yet.
+Status: **port**. Screen, touch, GPU, Wi-Fi and USB work on the tablet.
 
 ## Files
 
@@ -27,6 +27,12 @@ There is no separate `boot.img`. The build in
 No vendor files are in this folder. `msm-firmware-loader` mounts the tablet's
 own firmware partitions read-only. The device package links the Wi-Fi
 calibration file from `vendor`, so `vendor` has to stay on the tablet.
+
+## Battery and charging
+
+The S2MU004 charger charges on the settings the bootloader leaves. There is no
+Linux driver for it. Its fuel gauge has the same registers as the S2MU005 one,
+so the mainline `s2mu005-battery` driver is used. It needs a test on the tablet.
 
 ## Modem
 
