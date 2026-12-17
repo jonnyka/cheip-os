@@ -3,7 +3,7 @@
 SM-T595, Snapdragon 450 (SDM450, msm8953 family), Adreno 506, 3 GB RAM,
 1200x1920 screen, 64-bit (`aarch64`).
 
-Status: **port**. Screen, touch, GPU, Wi-Fi and USB work on the tablet.
+Status: **port**. Screen, touch, GPU, Wi-Fi, USB and the battery level work on the tablet.
 
 ## Files
 
@@ -32,7 +32,8 @@ calibration file from `vendor`, so `vendor` has to stay on the tablet.
 
 The S2MU004 charger charges on the settings the bootloader leaves. There is no
 Linux driver for it. Its fuel gauge has the same registers as the S2MU005 one,
-so the mainline `s2mu005-battery` driver is used. It needs a test on the tablet.
+so the mainline `s2mu005-battery` driver reads it. Checked on the tablet at 99 %,
+not yet while it runs down.
 
 ## Modem
 

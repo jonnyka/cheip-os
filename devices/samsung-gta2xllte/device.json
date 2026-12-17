@@ -5,12 +5,10 @@
   "pmos_device": "samsung-gta2xllte",
   "status": "port",
   "maintainer": "jonnyka",
-  "works": ["display", "touch", "wifi", "gpu", "usb"],
+  "works": ["display", "touch", "wifi", "gpu", "usb", "charging", "battery"],
   "missing": [
     "modem",
     "camera",
-    "charging",
-    "battery",
     "audio-speaker"
   ],
   "install": "fastboot",
