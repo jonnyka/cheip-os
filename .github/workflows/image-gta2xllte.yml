@@ -14,6 +14,7 @@ permissions:
   contents: read
 
 env:
+  KCOMMIT: 7213855948c70fd165356526f1de1c3b6bf4d554
   DEV: samsung-gta2xllte
   # the first password of every Cheip OS image. SSH takes keys only
   PMOS_PASSWORD: "147147"
@@ -68,22 +69,29 @@ jobs:
       - name: pmbootstrap
         if: steps.built.outputs.cache-hit != 'true'
         run: sh devices/$DEV/build/ci-pmbootstrap.sh
+      - name: Kernel source
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: kernel-src
+          key: kernel-src-${{ env.KCOMMIT }}
       - name: Kernel
         if: steps.built.outputs.cache-hit != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           sh "devices/$DEV/build/prepare-aports.sh" "$APORTS" "$PWD"
-          # GitHub limits anonymous source downloads from the runners. The
-          # file is checked against the checksum in pmaports
+          # codeload.github.com often refuses the runners (HTTP 429), git
+          # does not. The tag has to point at the commit in KCOMMIT
           UP="$APORTS/device/community/linux-postmarketos-qcom-msm8953/APKBUILD"
           KVER=$(sed -n 's/^pkgver=//p' "$UP")
-          SUM=$(sed -n 's/^\([0-9a-f]\{128\}\)  linux-postmarketos-qcom-msm8953-v.*tar\.gz$/\1/p' "$UP")
-          curl -fsSL --retry 10 --retry-delay 30 --retry-all-errors -H "Authorization: Bearer $GH_TOKEN" \
-            -o kernel.tar.gz "https://codeload.github.com/msm8953-mainline/linux/tar.gz/refs/tags/v$KVER-r0"
-          echo "$SUM  kernel.tar.gz" | sha512sum -c
+          if [ ! -s kernel-src/linux-$KVER-r0.tar.gz ]; then
+            git clone -q --depth 1 --branch "v$KVER-r0" https://github.com/msm8953-mainline/linux kernel-git
+            [ "$(git -C kernel-git rev-parse HEAD)" = "$KCOMMIT" ] || { echo "::error::v$KVER-r0 is not $KCOMMIT"; exit 1; }
+            mkdir -p kernel-src
+            git -C kernel-git archive --prefix="linux-$KVER-r0/" HEAD | gzip -n > kernel-src/linux-$KVER-r0.tar.gz
+            rm -rf kernel-git
+          fi
           sudo mkdir -p "$WORK/cache_distfiles"
-          sudo install -m 644 kernel.tar.gz "$WORK/cache_distfiles/linux-samsung-gta2xllte-v$KVER-r0.tar.gz"
+          sudo install -m 644 kernel-src/linux-$KVER-r0.tar.gz "$WORK/cache_distfiles/linux-samsung-gta2xllte-v$KVER-r0.tar.gz"
           pmbootstrap checksum linux-samsung-gta2xllte || { tail -n 80 "$WORK/log.txt"; exit 1; }
           pmbootstrap -y build --arch aarch64 linux-samsung-gta2xllte || { tail -n 200 "$WORK/log.txt"; exit 1; }
           mkdir kernel-apk
@@ -92,7 +100,7 @@ jobs:
         run: |
           ls -l kernel-apk
           tar -tzf kernel-apk/linux-samsung-gta2xllte-*.apk > files.txt 2>/dev/null
-          for f in sdm450-samsung-gta2xllte.dtb fts1ba90a.ko s2mu005-battery.ko panel-samsung-gta2xl-hx8279-tv101wum.ko; do
+          for f in sdm450-samsung-gta2xllte.dtb fts1ba90a.ko s2mu005-battery.ko st_lsm6dsx_i2c.ko panel-samsung-gta2xl-hx8279-tv101wum.ko; do
             grep "$f" files.txt || { echo "::error::$f is not in the kernel package"; exit 1; }
           done
           tar -xzOf kernel-apk/linux-samsung-gta2xllte-*.apk --wildcards '*/modules.builtin' 2>/dev/null | grep isl98608
