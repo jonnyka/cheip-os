@@ -175,6 +175,12 @@ jobs:
           sudo chown 12345:12345 "$REPO"/*.apk
           pmbootstrap index || { tail -n 60 "$WORK/log.txt"; exit 1; }
           pmbootstrap -y build --arch aarch64 $P || { sleep 60; pmbootstrap -y build --arch aarch64 $P; } || { tail -n 120 "$WORK/log.txt"; exit 1; }
+          mkdir -p apks && sudo cp "$REPO"/*cheip*.apk apks/ && sudo chmod 644 apks/*.apk && ls -l apks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cheip-apks
+          path: apks/
+          retention-days: 14
       - name: Image
         run: |
           mkdir -p ~/.ssh out

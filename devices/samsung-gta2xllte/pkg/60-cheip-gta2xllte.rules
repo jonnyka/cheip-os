@@ -1,0 +1,3 @@
+# One reading takes three to four periods, 0.3 s at the default 12.5 Hz.
+# Auto-rotate needs nine readings
+ACTION=="add", SUBSYSTEM=="iio", ATTR{name}=="lsm6dsl_accel", ATTR{sampling_frequency}="208"

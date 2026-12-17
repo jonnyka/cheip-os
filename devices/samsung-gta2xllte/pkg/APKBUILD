@@ -1,17 +1,18 @@
 # Maintainer: jonnyka <jonnyka@users.noreply.github.com>
 pkgname=cheip-device-samsung-gta2xllte
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Cheip OS on the Galaxy Tab A 10.5 LTE: interface scale, services"
 url="https://github.com/cheipstudio-cmyk/cheip-os"
 arch="noarch"
 license="GPL-3.0-or-later"
 depends="cheip-shell postmarketos-ui-cheip"
-source="shell.env"
+source="shell.env 60-cheip-gta2xllte.rules"
 options="!check"
 
 package() {
 	install -Dm644 "$srcdir"/shell.env "$pkgdir"/var/lib/cheip/shell.env
+	install -Dm644 "$srcdir"/60-cheip-gta2xllte.rules "$pkgdir"/usr/lib/udev/rules.d/60-cheip-gta2xllte.rules
 
 	# The Cheip packages are installed before OpenRC, so the rc-update calls
 	# in their install scripts do nothing in a new image

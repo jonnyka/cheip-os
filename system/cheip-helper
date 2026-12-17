@@ -406,7 +406,8 @@ case "${1:-}" in
 						grep -q "^ro.hardware.egl" $C || sed -i '/^\[properties\]/a ro.hardware.gralloc = gbm\nro.hardware.egl = mesa' $C
 						waydroid upgrade --offline >> $P.log 2>&1
 					fi
-					echo "cheip-exit $rc" >> $P.log
+					# the download progress ends without a newline
+					printf '\ncheip-exit %s\n' "$rc" >> $P.log
 				) >/dev/null 2>&1 &
 				echo $! > $P.pid
 				;;
