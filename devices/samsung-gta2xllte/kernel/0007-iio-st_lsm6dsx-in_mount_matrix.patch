@@ -1,0 +1,15 @@
+iio: imu: st_lsm6dsx: name the mount matrix in_mount_matrix
+
+cheip-shell reads in_mount_matrix only.
+
+--- a/drivers/iio/imu/st_lsm6dsx/st_lsm6dsx.h
++++ b/drivers/iio/imu/st_lsm6dsx/st_lsm6dsx.h
+@@ -574,7 +574,7 @@
+ 
+ static const
+ struct iio_chan_spec_ext_info __maybe_unused st_lsm6dsx_ext_info[] = {
+-	IIO_MOUNT_MATRIX(IIO_SHARED_BY_ALL, st_lsm6dsx_get_mount_matrix),
++	IIO_MOUNT_MATRIX(IIO_SHARED_BY_DIR, st_lsm6dsx_get_mount_matrix),
+ 	{ }
+ };
+ 
